@@ -1,0 +1,77 @@
+<ion-content [fullscreen]="true">
+  <main class="login-container">
+
+    <section class="panel-verde">
+      <div class="marca">
+        <span class="logo">V</span>
+        <div>
+          <strong>VITAMAR</strong>
+          <small>Sistema de inventario</small>
+        </div>
+      </div>
+
+      <div class="presentacion">
+        <h1>Todo tu inventario,<br>en un solo lugar.</h1>
+        <p>
+          Controla productos, movimientos y vencimientos
+          de forma rápida, sencilla y segura.
+        </p>
+      </div>
+
+      <div class="mensaje-informativo">
+        <strong>Control inteligente del almacén</strong>
+        <p>Organiza tus productos y mantén el stock actualizado.</p>
+      </div>
+    </section>
+
+    <section class="panel-formulario">
+      <div class="tarjeta-login">
+        <h2>Bienvenido</h2>
+        <p class="subtitulo">
+          Ingresa con el correo y la contraseña de una cuenta autorizada.
+        </p>
+
+        <form (ngSubmit)="iniciarSesion()" novalidate>
+          <label for="correo">Correo electrónico</label>
+          <input
+            id="correo"
+            type="email"
+            name="correo"
+            [(ngModel)]="correo"
+            placeholder="nombre@empresa.com"
+            autocomplete="username"
+            [disabled]="iniciando">
+
+          <label for="contrasena">Contraseña</label>
+          <input
+            id="contrasena"
+            type="password"
+            name="contrasena"
+            [(ngModel)]="contrasena"
+            placeholder="Ingresa tu contraseña"
+            autocomplete="current-password"
+            [disabled]="iniciando">
+
+          <button type="submit" [disabled]="iniciando">
+            {{ iniciando ? 'Validando…' : 'Iniciar sesión' }}
+          </button>
+
+          <div
+            *ngIf="mensaje"
+            class="mensaje-acceso"
+            [class.error]="esError"
+            role="alert"
+            aria-live="assertive">
+            {{ mensaje }}
+          </div>
+        </form>
+
+        <p class="pie">
+          Solo pueden ingresar cuentas registradas por el administrador.
+        </p>
+        <p class="pie">Vitamar Natural S.A.C. - 2026</p>
+      </div>
+    </section>
+
+  </main>
+</ion-content>

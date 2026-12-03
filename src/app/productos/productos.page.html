@@ -1,0 +1,245 @@
+
+<ion-content [fullscreen]="true">
+
+  <div class="layout">
+
+    <app-menu-lateral></app-menu-lateral>
+
+  <main class="contenedor">
+
+    <header class="encabezado">
+      <div>
+        <button class="volver" (click)="volverDashboard()">
+          ← Panel principal
+        </button>
+
+        <h1>Productos y códigos QR</h1>
+        <p>Catálogo de productos guardados en la base de datos</p>
+      </div>
+
+      <button class="btn-principal"
+              (click)="abrirFormulario()">
+        + Nuevo producto
+      </button>
+    </header>
+
+    <div *ngIf="estado !== 'listo'" class="mensaje" [class.error]="estado === 'error'" role="status">
+      {{ estado === 'conectando' ? 'Conectando con la base de datos…' : mensajeConexion }}
+    </div>
+
+    <!-- MENSAJES -->
+    <div *ngIf="mensaje"
+         class="mensaje"
+         [class.error]="esError"
+         role="status">
+      {{ mensaje }}
+    </div>
+
+    <!-- FORMULARIO -->
+    <section class="panel formulario"
+             *ngIf="mostrarFormulario">
+
+      <h2>
+        {{ formulario.id ? 'Editar producto' : 'Registrar producto' }}
+      </h2>
+
+      <form (ngSubmit)="guardarProducto()" novalidate>
+
+        <div class="campos">
+
+          <label>
+            Código del producto
+            <input type="text"
+                   name="codigo"
+                   [(ngModel)]="formulario.codigo"
+                   placeholder="PROD003"
+                   required>
+          </label>
+
+          <label>
+            Nombre del producto
+            <input type="text"
+                   name="nombre"
+                   [(ngModel)]="formulario.nombre"
+                   placeholder="Nombre del producto"
+                   required>
+          </label>
+
+          <label>
+            Categoría
+            <select name="categoria"
+                    [(ngModel)]="formulario.categoria"
+                    required>
+              <option value="">Seleccionar</option>
+              <option value="Aceites">Aceites</option>
+              <option value="Suplementos">Suplementos</option>
+              <option value="Jarabes">Jarabes</option>
+              <option value="Vitaminas">Vitaminas</option>
+              <option value="Higiene">Higiene</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </label>
+
+          <label>
+            Proveedor
+            <input type="text"
+                   name="proveedor"
+                   [(ngModel)]="formulario.proveedor"
+                   required>
+          </label>
+
+          <label>
+            Precio (S/)
+            <input type="number"
+                   name="precio"
+                   min="0"
+                   step="0.01"
+                   [(ngModel)]="formulario.precio">
+          </label>
+
+          <label>
+            Stock actual
+            <input type="number"
+                   name="stock"
+                   min="0"
+                   step="1"
+                   [(ngModel)]="formulario.stock">
+          </label>
+
+          <label>
+            Stock mínimo
+            <input type="number"
+                   name="stockMinimo"
+                   min="0"
+                   step="1"
+                   [(ngModel)]="formulario.stockMinimo">
+          </label>
+
+          <label>
+            Número de lote
+            <input type="text"
+                   name="lote"
+                   [(ngModel)]="formulario.lote"
+                   placeholder="LOT003"
+                   required>
+          </label>
+
+          <label>
+            Fecha de vencimiento
+            <input type="date"
+                   name="vencimiento"
+                   [(ngModel)]="formulario.vencimiento"
+                   required>
+          </label>
+
+          <label>
+            Ubicación
+            <input type="text"
+                   name="ubicacion"
+                   [(ngModel)]="formulario.ubicacion"
+                   placeholder="Estante A-01"
+                   required>
+          </label>
+
+        </div>
+
+        <div class="acciones-formulario">
+
+          <button type="button"
+                  class="btn-secundario"
+                  (click)="cancelar()">
+            Cancelar
+          </button>
+
+          <button type="submit"
+                  class="btn-principal">
+            Guardar producto
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+    <!-- LISTADO -->
+    <section class="panel">
+
+      <div class="titulo-listado">
+        <div>
+          <h2>Productos registrados</h2>
+          <p>{{ productos.length }} productos en el catálogo</p>
+        </div>
+
+        <input class="buscar"
+               type="text"
+               placeholder="Buscar producto..."
+               [(ngModel)]="busqueda">
+      </div>
+
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Stock</th>
+              <th>Precio</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let producto of productosFiltrados">
+
+              <td>{{ producto.codigo }}</td>
+              <td>{{ producto.nombre }}</td>
+              <td>{{ producto.categoria }}</td>
+              <td>{{ producto.stock }}</td>
+              <td>S/ {{ producto.precio.toFixed(2) }}</td>
+
+              <td>
+                <span class="estado"
+                      [class.bajo]="producto.stock <= producto.stockMinimo">
+                  {{
+                    producto.stock <= producto.stockMinimo
+                    ? 'Stock bajo'
+                    : 'Disponible'
+                  }}
+                </span>
+              </td>
+
+              <td class="acciones">
+                <button class="btn-editar"
+                        (click)="editarProducto(producto)">
+                  Editar
+                </button>
+
+                <button class="btn-eliminar"
+                        (click)="eliminarProducto(producto)">
+                  Eliminar
+                </button>
+              </td>
+
+            </tr>
+
+            <tr *ngIf="productosFiltrados.length === 0">
+              <td colspan="7" class="sin-datos">
+                No se encontraron productos.
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+  </div>
+
+</ion-content>

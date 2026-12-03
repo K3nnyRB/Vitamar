@@ -1,0 +1,209 @@
+
+<ion-content [fullscreen]="true">
+
+  <div class="layout">
+
+    <!-- MENÚ LATERAL -->
+    <app-menu-lateral></app-menu-lateral>
+
+    <!-- CONTENIDO -->
+    <main class="contenido">
+
+      <header class="encabezado">
+        <h1>Movimientos de inventario</h1>
+        <p>
+          Registro de entradas, salidas y mermas del almacén.
+        </p>
+      </header>
+
+      <div *ngIf="estado !== 'listo'" class="aviso" role="status">
+        {{ estado === 'conectando' ? 'Conectando con la base de datos…' : mensajeConexion }}
+      </div>
+
+      <div class="columnas">
+
+        <!-- FORMULARIO -->
+        <section class="panel">
+
+          <h2>Registrar movimiento</h2>
+          <p>Completa los datos de la operación.</p>
+
+          <form (ngSubmit)="registrarMovimiento()" novalidate>
+
+            <div class="campos">
+
+              <label>
+                Producto
+                <select name="productoId"
+                        [(ngModel)]="productoId">
+                  <option value="">Seleccionar producto</option>
+                  <option *ngFor="let producto of productos"
+                          [value]="producto.id">
+                    {{ producto.nombre }}
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                Tipo de movimiento
+                <select name="tipoMovimiento"
+                        [(ngModel)]="tipoMovimiento">
+                  <option value="Entrada">Entrada</option>
+                  <option value="Salida">Salida</option>
+                  <option value="Merma">Merma</option>
+                </select>
+              </label>
+
+              <label>
+                Cantidad
+                <input type="number"
+                       name="cantidad"
+                       min="1"
+                       step="1"
+                       [(ngModel)]="cantidad"
+                       placeholder="Ejemplo: 20">
+              </label>
+
+              <label>
+                Fecha de movimiento
+                <input type="date"
+                       name="fecha"
+                       [(ngModel)]="fecha">
+              </label>
+
+              <label *ngIf="tipoMovimiento === 'Merma'"
+                     class="campo-completo">
+                Motivo de la merma
+                <input type="text"
+                       name="motivo"
+                       [(ngModel)]="motivo"
+                       placeholder="Ejemplo: Envase dañado">
+              </label>
+
+              <label class="campo-completo">
+                Observaciones
+                <textarea
+                  name="observacion"
+                  rows="4"
+                  [(ngModel)]="observacion"
+                  placeholder="Observaciones adicionales...">
+                </textarea>
+              </label>
+
+            </div>
+
+            <div *ngIf="productoSeleccionado"
+                 class="info-producto">
+              <strong>Producto seleccionado</strong>
+              <span>Lote: {{ productoSeleccionado.lote }}</span>
+              <span>
+                Stock disponible:
+                {{ productoSeleccionado.stock }} unidades
+              </span>
+            </div>
+
+            <div *ngIf="mensaje"
+                 class="mensaje"
+                 [class.error]="esError"
+                 role="status">
+              {{ mensaje }}
+            </div>
+
+            <div class="acciones">
+              <button type="submit" class="primario">
+                Registrar movimiento
+              </button>
+
+              <button type="button"
+                      class="secundario"
+                      (click)="limpiar()">
+                Limpiar
+              </button>
+            </div>
+
+          </form>
+
+        </section>
+
+        <!-- ÁREA QR -->
+        <section class="panel panel-qr">
+
+          <h2>Lectura de código QR</h2>
+          <p>Área reservada para identificación rápida.</p>
+
+          <div class="qr-contenedor">
+            <div class="qr-placeholder" aria-hidden="true">
+              <span>▦</span>
+            </div>
+
+            <strong>Escaneo QR</strong>
+            <small>Función pendiente de integración</small>
+          </div>
+
+          <div class="instrucciones">
+            <h3>Flujo del movimiento</h3>
+
+            <p>1. Seleccionar el producto.</p>
+            <p>2. Elegir entrada, salida o merma.</p>
+            <p>3. Indicar la cantidad y fecha.</p>
+            <p>4. Revisar los datos ingresados.</p>
+          </div>
+
+          <div class="aviso">
+            El stock se actualiza automáticamente al guardar cada movimiento.
+          </div>
+
+        </section>
+
+      </div>
+
+      <!-- TABLA DE MOVIMIENTOS -->
+      <section class="panel historial">
+
+        <h2>Movimientos recientes</h2>
+        <p>Historial guardado en la base de datos.</p>
+
+        <div class="tabla-contenedor">
+          <table>
+
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Tipo</th>
+                <th>Cantidad</th>
+                <th>Fecha</th>
+                <th>Responsable</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let movimiento of movimientos">
+
+                <td>{{ movimiento.producto }}</td>
+
+                <td>
+                  <span class="estado"
+                        [class.entrada]="movimiento.tipo === 'Entrada'"
+                        [class.salida]="movimiento.tipo === 'Salida'"
+                        [class.merma]="movimiento.tipo === 'Merma'">
+                    {{ movimiento.tipo }}
+                  </span>
+                </td>
+
+                <td>{{ movimiento.cantidad }}</td>
+                <td>{{ movimiento.fecha }}</td>
+                <td>{{ movimiento.responsable }}</td>
+
+              </tr>
+            </tbody>
+
+          </table>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+</ion-content>

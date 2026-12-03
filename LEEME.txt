@@ -1,0 +1,73 @@
+VITAMAR INVENTARIO — BASE DE DATOS FIREBASE
+===========================================
+
+Tecnologías
+-----------
+- Angular 22 + Ionic 9 + TypeScript
+- Firebase JavaScript SDK (API modular)
+- Cloud Firestore para persistencia y sincronización en tiempo real
+- Firebase Authentication con inicio anónimo (requerido por las reglas)
+
+La aplicación guarda el catálogo de productos en `productos` y el historial
+operativo en `movimientos`. Crear/editar/eliminar productos se persiste en
+Firestore. Registrar Entrada, Salida o Merma crea el movimiento y actualiza el
+stock en una única transacción para evitar cantidades negativas o cambios
+parciales. Las pantallas de movimientos y productos reciben cambios en tiempo
+real.
+
+Configuración inicial (una sola vez)
+-------------------------------------
+1. Entra a https://console.firebase.google.com/ y crea o abre el proyecto
+   Firebase que usarás para Vitamar.
+2. En Configuración del proyecto > General, registra una aplicación Web (icono
+   </>) y copia el objeto `firebaseConfig`.
+3. Pega los valores en `src/environments/environment.ts`, reemplazando cada
+   texto `REEMPLAZAR_...` (apiKey, authDomain, projectId, storageBucket,
+   messagingSenderId y appId). Para compilar/publicar, repite en
+   `src/environments/environment.prod.ts`.
+4. En Authentication > Sign-in method, habilita el proveedor Anónimo.
+5. En Firestore Database, crea la base de datos en modo producción.
+6. En la pestaña Reglas de Firestore, pega el contenido de `firestore.rules`
+   y pulsa Publicar. Las reglas incluidas requieren sesión autenticada; el
+   sistema inicia una sesión anónima automáticamente.
+7. Desde la carpeta del proyecto instala dependencias y ejecuta:
+
+   npm install
+   npm start
+
+8. Abre la URL que indique Angular en la terminal (normalmente
+   http://localhost:4200). Ve a Productos y registra un producto. Luego abre
+   Movimientos y registra una entrada o salida; confirma que el stock cambie.
+   Recarga la página: los datos deben seguir ahí.
+
+Si npm start no está disponible, usa `npx ionic serve` o `npx ng serve`.
+
+Qué colecciones se crean
+------------------------
+- productos: codigo, nombre, categoria, proveedor, precio, stock, stockMinimo,
+  lote, vencimiento, ubicacion, creadoEn y actualizadoEn.
+- movimientos: productoId, nombre del producto y lote (copia histórica), tipo,
+  cantidad, fecha, responsable, motivo, observacion y creadoEn.
+
+Firestore crea las colecciones al guardar el primer documento; no hay que
+crearlas manualmente. Los archivos de entorno contienen configuración pública
+del cliente web, no claves privadas. No subas contraseñas ni claves de cuentas
+privilegiadas al frontend.
+
+Alcance de esta entrega
+----------------------
+La persistencia funcional se integra para productos y movimientos (incluido el
+stock transaccional). Las vistas de inicio, dashboard, alertas, reportes y
+configuración conservan algunos datos demostrativos del prototipo; no deben
+interpretarse como módulos completamente conectados. Autenticación nominal,
+roles de usuarios, escaneo QR y exportación de reportes quedan fuera de esta
+integración.
+
+Seguridad
+---------
+Las reglas evitan acceso sin sesión, pero el inicio anónimo no distingue a los
+empleados: una persona que use la aplicación puede acceder a los datos del
+mismo proyecto Firebase. Úsalo para demostración/evaluación con datos de prueba.
+Antes de guardar información real, añade inicio de sesión individual, roles y
+reglas que autoricen operaciones según el usuario. No uses reglas abiertas como
+`allow read, write: if true`.

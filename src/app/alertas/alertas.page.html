@@ -1,0 +1,271 @@
+<ion-content [fullscreen]="true">
+  <div class="layout">
+    <app-menu-lateral></app-menu-lateral>
+
+    <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Alertas y lotes</h1>
+          <p>Supervisión de existencias y vencimientos</p>
+        </div>
+
+        <span class="etiqueta" [class.error]="estado === 'error'">
+          {{
+            estado === 'listo'
+              ? 'Datos sincronizados'
+              : estado === 'conectando'
+                ? 'Conectando con Firebase…'
+                : estado === 'error'
+                  ? 'Error de conexión'
+                  : 'Sin sesión'
+          }}
+        </span>
+      </header>
+
+      <div
+        *ngIf="estado === 'conectando'"
+        class="mensaje-conexion"
+        role="status">
+        Cargando productos y lotes…
+      </div>
+
+      <div
+        *ngIf="estado === 'error'"
+        class="mensaje-conexion error"
+        role="alert">
+        {{
+          mensajeConexion ||
+            'No se pudieron cargar los productos desde Firestore.'
+        }}
+      </div>
+
+      <section class="estadisticas">
+        <article class="tarjeta">
+          <p>Total de alertas</p>
+          <h2>{{ totalAlertas }}</h2>
+          <small>Situaciones detectadas</small>
+        </article>
+
+        <article class="tarjeta">
+          <p>Stock bajo</p>
+          <h2 class="naranja">{{ stockBajo }}</h2>
+          <small>Alertas de reposición</small>
+        </article>
+
+        <article class="tarjeta">
+          <p>Próximos a vencer</p>
+          <h2 class="amarillo">{{ proximosVencer }}</h2>
+          <small>Dentro de 30 días</small>
+        </article>
+
+        <article class="tarjeta">
+          <p>Productos vencidos</p>
+          <h2 class="rojo">{{ vencidos }}</h2>
+          <small>Requieren revisión</small>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-encabezado">
+          <div>
+            <h2>Alertas del inventario</h2>
+            <p>Listado calculado a partir de los productos guardados</p>
+          </div>
+
+          <div class="filtros">
+            <input
+              type="search"
+              placeholder="Buscar producto o lote..."
+              aria-label="Buscar producto o lote"
+              [(ngModel)]="busqueda">
+
+            <select
+              name="filtro"
+              aria-label="Filtrar alertas"
+              [(ngModel)]="filtro">
+              <option value="Todos">Todas las alertas</option>
+              <option value="Stock bajo">Stock bajo</option>
+              <option value="Próximo a vencer">Próximos a vencer</option>
+              <option value="Vencido">Vencidos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Lote</th>
+                <th>Tipo de alerta</th>
+                <th>Stock</th>
+                <th>Vencimiento</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let alerta of alertasFiltradas">
+                <td>{{ alerta.producto }}</td>
+                <td>{{ alerta.lote || '—' }}</td>
+                <td>
+                  <span
+                    class="estado"
+                    [class.stock]="alerta.tipo === 'Stock bajo'"
+                    [class.proximo]="alerta.tipo === 'Próximo a vencer'"
+                    [class.vencido]="alerta.tipo === 'Vencido'">
+                    {{ alerta.tipo }}
+                  </span>
+                </td>
+                <td>{{ alerta.stock }}</td>
+                <td>{{ formatearFecha(alerta.vencimiento) }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn-detalle"
+                    (click)="verDetalle(alerta)">
+                    Ver detalle
+                  </button>
+                </td>
+              </tr>
+
+              <tr *ngIf="estado === 'listo' && alertas.length === 0">
+                <td colspan="6" class="sin-datos">
+                  No hay alertas activas para los productos registrados.
+                </td>
+              </tr>
+
+              <tr
+                *ngIf="
+                  estado === 'listo' &&
+                  alertas.length > 0 &&
+                  alertasFiltradas.length === 0
+                ">
+                <td colspan="6" class="sin-datos">
+                  Ninguna alerta coincide con la búsqueda o el filtro.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section
+        class="panel panel-detalle"
+        *ngIf="alertaSeleccionada as detalle">
+        <div class="panel-encabezado">
+          <div>
+            <h2>Detalle de la alerta</h2>
+            <p>Información del producto seleccionado</p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-cerrar"
+            (click)="cerrarDetalle()">
+            Cerrar
+          </button>
+        </div>
+
+        <div class="detalle-grid">
+          <div>
+            <small>Producto</small>
+            <strong>{{ detalle.producto }}</strong>
+          </div>
+          <div>
+            <small>Tipo de alerta</small>
+            <strong>{{ detalle.tipo }}</strong>
+          </div>
+          <div>
+            <small>Número de lote</small>
+            <strong>{{ detalle.lote || 'Sin lote registrado' }}</strong>
+          </div>
+          <div>
+            <small>Ubicación</small>
+            <strong>{{ detalle.ubicacion }}</strong>
+          </div>
+          <div>
+            <small>Stock actual</small>
+            <strong>{{ detalle.stock }} unidades</strong>
+          </div>
+          <div>
+            <small>Stock mínimo</small>
+            <strong>{{ detalle.stockMinimo }} unidades</strong>
+          </div>
+          <div>
+            <small>Fecha de vencimiento</small>
+            <strong>{{ formatearFecha(detalle.vencimiento) }}</strong>
+          </div>
+          <div>
+            <small>Días restantes</small>
+            <strong>
+              {{
+                detalle.vencimiento
+                  ? diasRestantes(detalle.vencimiento)
+                  : 'Sin fecha'
+              }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="aviso">
+          Este detalle es informativo. Para corregir el inventario, usa las
+          pantallas de Productos o Movimientos.
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Control de lotes</h2>
+        <p>Lotes asociados a los productos registrados en Firestore.</p>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Lote</th>
+                <th>Stock</th>
+                <th>Mínimo</th>
+                <th>Ubicación</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let lote of lotes">
+                <td>{{ lote.producto }}</td>
+                <td>{{ lote.lote || '—' }}</td>
+                <td>{{ lote.stock }}</td>
+                <td>{{ lote.stockMinimo }}</td>
+                <td>{{ lote.ubicacion }}</td>
+                <td>{{ formatearFecha(lote.vencimiento) }}</td>
+                <td>
+                  <span
+                    class="estado"
+                    [class.vencido]="
+                      estadoVencimiento(lote.vencimiento) === 'Vencido'
+                    "
+                    [class.proximo]="
+                      estadoVencimiento(lote.vencimiento) === 'Próximo'
+                    "
+                    [class.vigente]="
+                      estadoVencimiento(lote.vencimiento) === 'Vigente'
+                    ">
+                    {{ estadoVencimiento(lote.vencimiento) }}
+                  </span>
+                </td>
+              </tr>
+
+              <tr *ngIf="estado === 'listo' && lotes.length === 0">
+                <td colspan="7" class="sin-datos">
+                  Aún no hay productos registrados para mostrar.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</ion-content>

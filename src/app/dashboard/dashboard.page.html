@@ -1,0 +1,216 @@
+<ion-content [fullscreen]="true">
+  <div class="dashboard-layout">
+
+    <app-menu-lateral></app-menu-lateral>
+
+    <main class="contenido">
+
+      <header class="encabezado">
+        <div>
+          <h1>Panel principal</h1>
+          <p>Resumen general del inventario</p>
+        </div>
+
+        <span
+          class="etiqueta"
+          [class.error]="estado === 'error'">
+          {{
+            estado === 'listo'
+              ? 'Datos sincronizados'
+              : estado === 'conectando'
+                ? 'Conectando con Firebase…'
+                : estado === 'error'
+                  ? 'Error de conexión'
+                  : 'Sin sesión'
+          }}
+        </span>
+      </header>
+
+      <div
+        *ngIf="estado === 'error'"
+        class="mensaje-conexion error"
+        role="alert">
+        {{
+          mensajeConexion ||
+          'No se pudieron cargar los datos del inventario.'
+        }}
+      </div>
+
+      <div
+        *ngIf="estado === 'conectando'"
+        class="mensaje-conexion"
+        role="status">
+        Cargando datos del inventario…
+      </div>
+
+      <section class="estadisticas">
+
+        <article class="tarjeta">
+          <p>Productos registrados</p>
+          <h2>{{ totalProductos }}</h2>
+          <span>En el catálogo</span>
+        </article>
+
+        <article class="tarjeta">
+          <p>Unidades disponibles</p>
+          <h2>{{ totalUnidades }}</h2>
+          <span>Existencias totales</span>
+        </article>
+
+        <article class="tarjeta">
+          <p>Stock bajo</p>
+          <h2 class="numero-naranja">
+            {{ productosBajoStock.length }}
+          </h2>
+          <span>Productos por reponer</span>
+        </article>
+
+        <article class="tarjeta">
+          <p>Próximos a vencer</p>
+          <h2 class="numero-rojo">
+            {{ proximosVencer.length }}
+          </h2>
+          <span>Dentro de 30 días</span>
+        </article>
+
+      </section>
+
+      <div class="dos-columnas">
+
+        <section class="panel">
+          <h3>Movimientos recientes</h3>
+          <p>Últimas operaciones del almacén</p>
+
+          <div class="tabla-contenedor">
+            <table>
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Tipo</th>
+                  <th>Cantidad</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let movimiento of movimientosRecientes">
+                  <td>{{ movimiento.producto }}</td>
+                  <td>
+                    <span
+                      class="estado"
+                      [class.entrada]="movimiento.tipo === 'Entrada'"
+                      [class.salida]="movimiento.tipo === 'Salida'"
+                      [class.merma]="movimiento.tipo === 'Merma'">
+                      {{ movimiento.tipo }}
+                    </span>
+                  </td>
+                  <td>{{ movimiento.cantidad }}</td>
+                  <td>{{ formatearFecha(movimiento.fecha) }}</td>
+                </tr>
+
+                <tr
+                  *ngIf="
+                    estado === 'listo' &&
+                    movimientosRecientes.length === 0
+                  ">
+                  <td colspan="4" class="fila-vacia">
+                    Todavía no hay movimientos registrados.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Alertas del inventario</h3>
+          <p>Productos que requieren atención</p>
+
+          <div
+            class="alerta stock"
+            *ngFor="let producto of productosBajoStock">
+            <strong>Stock mínimo</strong>
+            <p>{{ producto.nombre }}</p>
+            <small>
+              Quedan {{ producto.stock }} unidades.
+              Mínimo: {{ producto.stockMinimo }}
+            </small>
+          </div>
+
+          <div
+            class="alerta vencimiento"
+            *ngFor="let producto of proximosVencer">
+            <strong>Próximo a vencer</strong>
+            <p>{{ producto.nombre }}</p>
+            <small>
+              Vence el {{ formatearFecha(producto.vencimiento) }}
+            </small>
+          </div>
+
+          <p
+            class="sin-alertas"
+            *ngIf="
+              estado === 'listo' &&
+              productosBajoStock.length === 0 &&
+              proximosVencer.length === 0
+            ">
+            No hay alertas activas.
+          </p>
+        </section>
+
+      </div>
+
+      <section class="panel panel-productos">
+        <h3>Estado de productos</h3>
+        <p>Resumen de existencias en el almacén</p>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Stock</th>
+                <th>Stock mínimo</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let producto of productos">
+                <td>{{ producto.nombre }}</td>
+                <td>{{ producto.categoria }}</td>
+                <td>{{ producto.stock }}</td>
+                <td>{{ producto.stockMinimo }}</td>
+                <td>
+                  <span
+                    class="estado"
+                    [class.salida]="
+                      producto.stock <= producto.stockMinimo
+                    "
+                    [class.entrada]="
+                      producto.stock > producto.stockMinimo
+                    ">
+                    {{
+                      producto.stock <= producto.stockMinimo
+                        ? 'Stock bajo'
+                        : 'Disponible'
+                    }}
+                  </span>
+                </td>
+              </tr>
+
+              <tr
+                *ngIf="estado === 'listo' && productos.length === 0">
+                <td colspan="5" class="fila-vacia">
+                  Aún no hay productos. Registra uno desde Productos.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</ion-content>

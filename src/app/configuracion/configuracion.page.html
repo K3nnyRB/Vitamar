@@ -1,0 +1,456 @@
+
+<ion-content [fullscreen]="true">
+
+  <div class="layout">
+
+    <!-- MENÚ LATERAL -->
+    <app-menu-lateral></app-menu-lateral>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="contenido">
+
+      <header class="encabezado">
+        <div>
+          <h1>Configuración del sistema</h1>
+          <p>Administración general y control de usuarios</p>
+        </div>
+
+        <span class="etiqueta">Vista de administrador</span>
+      </header>
+
+      <!-- PESTAÑAS -->
+      <nav class="pestanas" aria-label="Secciones de configuración">
+
+        <button type="button"
+                [class.seleccionada]="seccion === 'general'"
+                [attr.aria-pressed]="seccion === 'general'"
+                (click)="seccion = 'general'">
+          Configuración general
+        </button>
+
+        <button type="button"
+                [class.seleccionada]="seccion === 'usuarios'"
+                [attr.aria-pressed]="seccion === 'usuarios'"
+                (click)="seccion = 'usuarios'">
+          Usuarios
+        </button>
+
+        <button type="button"
+                [class.seleccionada]="seccion === 'permisos'"
+                [attr.aria-pressed]="seccion === 'permisos'"
+                (click)="seccion = 'permisos'">
+          Roles y permisos
+        </button>
+
+      </nav>
+
+      <!-- CONFIGURACIÓN GENERAL -->
+      <section *ngIf="seccion === 'general'">
+
+        <div class="columnas">
+
+          <article class="panel">
+
+            <h2>Parámetros del inventario</h2>
+            <p>
+              Valores de referencia para el control de existencias.
+            </p>
+
+            <form (ngSubmit)="previsualizarConfiguracion()"
+                  novalidate>
+
+              <div class="campo">
+                <label for="empresa">Empresa</label>
+                <input
+                  id="empresa"
+                  type="text"
+                  [value]="nombreEmpresa"
+                  readonly>
+                <small>Nombre del sistema de demostración.</small>
+              </div>
+
+              <div class="campo">
+                <label for="stockMinimo">
+                  Stock mínimo predeterminado
+                </label>
+                <input
+                  id="stockMinimo"
+                  type="number"
+                  name="stockMinimo"
+                  min="1"
+                  step="1"
+                  [(ngModel)]="stockMinimo">
+                <small>
+                  Cantidad mínima de referencia por producto.
+                </small>
+              </div>
+
+              <div class="campo">
+                <label for="diasAviso">
+                  Aviso de vencimiento (días)
+                </label>
+                <input
+                  id="diasAviso"
+                  type="number"
+                  name="diasAviso"
+                  min="1"
+                  max="365"
+                  step="1"
+                  [(ngModel)]="diasAviso">
+                <small>
+                  Días de anticipación para mostrar alertas.
+                </small>
+              </div>
+
+              <label class="interruptor-fila">
+                <input
+                  type="checkbox"
+                  name="mostrarAlertas"
+                  [(ngModel)]="mostrarAlertas">
+                <span>
+                  <strong>Mostrar alertas en el Dashboard</strong>
+                  <small>
+                    Preferencia visual de demostración.
+                  </small>
+                </span>
+              </label>
+
+              <div class="acciones">
+                <button type="submit" class="btn-primario">
+                  Previsualizar cambios
+                </button>
+
+                <button type="button"
+                        class="btn-secundario"
+                        (click)="restablecerDemo()">
+                  Restablecer
+                </button>
+              </div>
+
+            </form>
+
+            <div *ngIf="mensaje"
+                 class="mensaje"
+                 [class.error]="esError"
+                 role="status">
+              {{ mensaje }}
+            </div>
+
+          </article>
+
+          <!-- RESUMEN DE CONFIGURACIÓN -->
+          <article class="panel">
+
+            <h2>Resumen de configuración</h2>
+            <p>
+              Ejemplo de los parámetros que podrá administrar
+              el responsable del sistema.
+            </p>
+
+            <div class="resumen-item">
+              <div>
+                <strong>Estado del sistema</strong>
+                <small>Interfaz de demostración</small>
+              </div>
+              <span class="estado activo">Visual</span>
+            </div>
+
+            <div class="resumen-item">
+              <div>
+                <strong>Stock mínimo</strong>
+                <small>Valor de referencia</small>
+              </div>
+              <strong>
+                {{ vistaPrevia ? vistaPrevia.stockMinimo : 10 }}
+                unidades
+              </strong>
+            </div>
+
+            <div class="resumen-item">
+              <div>
+                <strong>Alertas de vencimiento</strong>
+                <small>Anticipación</small>
+              </div>
+              <strong>
+                {{ vistaPrevia ? vistaPrevia.diasAviso : 30 }}
+                días
+              </strong>
+            </div>
+
+            <div class="resumen-item">
+              <div>
+                <strong>Alertas visuales</strong>
+                <small>Preferencia de demostración</small>
+              </div>
+              <span class="estado"
+                    [class.activo]="!vistaPrevia || vistaPrevia.mostrarAlertas"
+                    [class.inactivo]="vistaPrevia && !vistaPrevia.mostrarAlertas">
+                {{
+                  !vistaPrevia || vistaPrevia.mostrarAlertas
+                  ? 'Activadas' : 'Desactivadas'
+                }}
+              </span>
+            </div>
+
+            <div class="aviso">
+              Los valores mostrados no se guardan ni modifican
+              otras pantallas. Tu compañero implementará su
+              almacenamiento y aplicación real.
+            </div>
+
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- GESTIÓN VISUAL DE USUARIOS -->
+      <section *ngIf="seccion === 'usuarios'">
+
+        <article class="panel">
+
+          <div class="panel-encabezado">
+            <div>
+              <h2>Usuarios del sistema</h2>
+              <p>
+                Visualización de cuentas y roles asignados.
+              </p>
+            </div>
+
+            <span class="etiqueta">
+              {{ usuarios.length }} usuarios de ejemplo
+            </span>
+          </div>
+
+          <div class="filtros">
+
+            <input
+              type="search"
+              name="busquedaUsuario"
+              placeholder="Buscar usuario o correo..."
+              aria-label="Buscar usuarios"
+              [(ngModel)]="busquedaUsuario">
+
+            <select
+              name="filtroRol"
+              aria-label="Filtrar usuarios por rol"
+              [(ngModel)]="filtroRol">
+
+              <option value="Todos">Todos los roles</option>
+              <option value="Administrador">Administrador</option>
+              <option value="Almacenero">Almacenero</option>
+              <option value="Gerente">Gerente</option>
+            </select>
+
+          </div>
+
+          <div class="tabla-contenedor">
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Correo electrónico</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let usuario of usuariosFiltrados">
+                  <td>{{ usuario.nombre }}</td>
+                  <td>{{ usuario.correo }}</td>
+
+                  <td>
+                    <span class="rol">
+                      {{ usuario.rol }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <span class="estado"
+                          [class.activo]="usuario.estado === 'Activo'"
+                          [class.inactivo]="usuario.estado === 'Inactivo'">
+                      {{ usuario.estado }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <button type="button"
+                            class="btn-detalle"
+                            (click)="verUsuario(usuario)">
+                      Ver detalle
+                    </button>
+                  </td>
+                </tr>
+
+                <tr *ngIf="usuariosFiltrados.length === 0">
+                  <td colspan="5" class="sin-datos">
+                    No se encontraron usuarios.
+                  </td>
+                </tr>
+
+              </tbody>
+
+            </table>
+          </div>
+
+        </article>
+
+        <!-- DETALLE DE USUARIO -->
+        <article class="panel panel-detalle"
+                 *ngIf="usuarioSeleccionado as usuario">
+
+          <div class="panel-encabezado">
+
+            <h2>Detalle del usuario</h2>
+
+            <button type="button"
+                    class="btn-secundario"
+                    (click)="cerrarDetalle()">
+              Cerrar
+            </button>
+
+          </div>
+
+          <div class="detalle-grid">
+
+            <div>
+              <small>Nombre</small>
+              <strong>{{ usuario.nombre }}</strong>
+            </div>
+
+            <div>
+              <small>Correo</small>
+              <strong>{{ usuario.correo }}</strong>
+            </div>
+
+            <div>
+              <small>Rol asignado</small>
+              <strong>{{ usuario.rol }}</strong>
+            </div>
+
+            <div>
+              <small>Estado de la cuenta</small>
+              <strong>{{ usuario.estado }}</strong>
+            </div>
+
+          </div>
+
+          <div class="aviso">
+            Esta cuenta es ficticia. No corresponde
+            a una sesión ni a un usuario registrado.
+          </div>
+
+        </article>
+
+      </section>
+
+      <!-- ROLES Y PERMISOS -->
+      <section *ngIf="seccion === 'permisos'">
+
+        <article class="panel">
+
+          <h2>Matriz de roles y permisos</h2>
+
+          <p>
+            Propuesta visual de accesos por perfil.
+            Los permisos definitivos se definirán durante
+            la integración del sistema.
+          </p>
+
+          <div class="tabla-contenedor">
+
+            <table class="tabla-permisos">
+
+              <thead>
+                <tr>
+                  <th>Rol</th>
+                  <th>Consultar productos</th>
+                  <th>Registrar movimientos</th>
+                  <th>Ver reportes</th>
+                  <th>Configuración</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td><strong>Administrador</strong></td>
+                  <td class="permitido">Sí</td>
+                  <td class="permitido">Sí</td>
+                  <td class="permitido">Sí</td>
+                  <td class="permitido">Sí</td>
+                </tr>
+
+                <tr>
+                  <td><strong>Almacenero</strong></td>
+                  <td class="permitido">Sí</td>
+                  <td class="permitido">Sí</td>
+                  <td class="denegado">No</td>
+                  <td class="denegado">No</td>
+                </tr>
+
+                <tr>
+                  <td><strong>Gerente</strong></td>
+                  <td class="permitido">Sí</td>
+                  <td class="denegado">No</td>
+                  <td class="permitido">Sí</td>
+                  <td class="denegado">No</td>
+                </tr>
+              </tbody>
+
+            </table>
+
+          </div>
+
+          <div class="aviso">
+            Esta matriz solamente representa posibles permisos.
+            No protege rutas ni controla el acceso a datos.
+          </div>
+
+        </article>
+
+        <article class="panel">
+
+          <h2>Descripción de perfiles</h2>
+          <p>Ejemplo de responsabilidades dentro del sistema.</p>
+
+          <div class="tarjetas-roles">
+
+            <div class="tarjeta-rol">
+              <strong>Administrador</strong>
+              <p>
+                Supervisión del inventario, configuración
+                y administración del sistema.
+              </p>
+            </div>
+
+            <div class="tarjeta-rol">
+              <strong>Almacenero</strong>
+              <p>
+                Consulta de productos y operaciones
+                de almacén según permisos asignados.
+              </p>
+            </div>
+
+            <div class="tarjeta-rol">
+              <strong>Gerente</strong>
+              <p>
+                Consulta de información, indicadores
+                y reportes para la toma de decisiones.
+              </p>
+            </div>
+
+          </div>
+
+        </article>
+
+      </section>
+
+    </main>
+
+  </div>
+
+</ion-content>

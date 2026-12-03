@@ -1,0 +1,303 @@
+<ion-content [fullscreen]="true">
+  <div class="layout">
+    <app-menu-lateral></app-menu-lateral>
+
+    <main class="contenido">
+      <header class="encabezado">
+        <div>
+          <h1>Reportes</h1>
+          <p>Resumen y consultas del inventario guardado</p>
+        </div>
+
+        <span class="etiqueta" [class.error]="estado === 'error'">
+          {{
+            estado === 'listo'
+              ? 'Datos sincronizados'
+              : estado === 'conectando'
+                ? 'Conectando con Firebase…'
+                : estado === 'error'
+                  ? 'Error de conexión'
+                  : 'Sin sesión'
+          }}
+        </span>
+      </header>
+
+      <div
+        *ngIf="estado === 'conectando'"
+        class="mensaje-conexion"
+        role="status">
+        Cargando productos y movimientos…
+      </div>
+
+      <div
+        *ngIf="estado === 'error'"
+        class="mensaje-conexion error"
+        role="alert">
+        {{
+          mensajeConexion ||
+            'No se pudieron cargar los reportes desde Firestore.'
+        }}
+      </div>
+
+      <div
+        *ngIf="estado === 'sin-sesion'"
+        class="mensaje-conexion"
+        role="status">
+        Inicia sesión con tu usuario registrado para consultar los reportes.
+      </div>
+
+      <section class="panel">
+        <div class="panel-titulo">
+          <h2>Consultar información</h2>
+          <p>Elige qué reporte quieres ver y el periodo de los movimientos.</p>
+        </div>
+
+        <div class="filtros">
+          <label>
+            Tipo de reporte
+            <select name="tipoReporte" [(ngModel)]="tipoReporte">
+              <option value="resumen">Resumen del inventario</option>
+              <option value="movimientos">Movimientos</option>
+              <option value="vencimientos">Productos por vencer</option>
+            </select>
+          </label>
+
+          <label>
+            Fecha inicial de movimientos
+            <input
+              type="date"
+              name="fechaDesde"
+              [(ngModel)]="fechaDesde">
+          </label>
+
+          <label>
+            Fecha final de movimientos
+            <input
+              type="date"
+              name="fechaHasta"
+              [(ngModel)]="fechaHasta">
+          </label>
+
+          <button
+            type="button"
+            class="btn-exportar"
+            (click)="exportarReporte()"
+            [disabled]="estado !== 'listo' || !rangoFechasValido">
+            Descargar CSV
+          </button>
+        </div>
+
+        <small class="nota">
+          El archivo CSV se puede abrir con Excel. Las fechas afectan los
+          movimientos; el reporte de vencimientos muestra productos que vencen
+          dentro de 30 días.
+        </small>
+
+        <p class="aviso-error" *ngIf="!rangoFechasValido">
+          La fecha inicial debe ser anterior o igual a la fecha final.
+        </p>
+      </section>
+
+      <section class="estadisticas">
+        <article class="tarjeta">
+          <p>Productos registrados</p>
+          <h2>{{ totalProductos }}</h2>
+          <small>En Firestore</small>
+        </article>
+
+        <article class="tarjeta">
+          <p>Unidades disponibles</p>
+          <h2>{{ totalUnidades }}</h2>
+          <small>Existencias actuales</small>
+        </article>
+
+        <article class="tarjeta">
+          <p>Entradas del periodo</p>
+          <h2 class="verde">{{ totalEntradas }}</h2>
+          <small>Unidades ingresadas</small>
+        </article>
+
+        <article class="tarjeta">
+          <p>Salidas del periodo</p>
+          <h2 class="naranja">{{ totalSalidas }}</h2>
+          <small>Incluye mermas</small>
+        </article>
+      </section>
+
+      <div class="columnas" *ngIf="tipoReporte === 'resumen'">
+        <section class="panel">
+          <h2>Movimientos por mes</h2>
+          <p>
+            Movimientos registrados desde este mes y vista de los cinco meses
+            siguientes.
+          </p>
+
+          <div class="leyenda">
+            <span><i class="punto entrada"></i> Entradas</span>
+            <span><i class="punto salida"></i> Salidas y mermas</span>
+          </div>
+
+          <div class="grafica" *ngIf="grafica.length">
+            <div class="mes-columna" *ngFor="let mes of grafica">
+              <div class="barras">
+                <div
+                  class="barra entrada"
+                  [style.height.%]="mes.entradas * 100 / maximoGrafico"
+                  [title]="'Entradas: ' + mes.entradas">
+                </div>
+
+                <div
+                  class="barra salida"
+                  [style.height.%]="mes.salidas * 100 / maximoGrafico"
+                  [title]="'Salidas y mermas: ' + mes.salidas">
+                </div>
+              </div>
+
+              <small>{{ mes.nombre }}</small>
+            </div>
+          </div>
+
+          <p class="nota-grafica" *ngIf="movimientos.length === 0">
+            Todavía no hay movimientos registrados para graficar.
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2>Resumen del inventario</h2>
+          <p>Estado calculado con los productos guardados.</p>
+
+          <div class="resumen-item">
+            <div>
+              <strong>Productos con stock bajo</strong>
+              <small>Stock igual o inferior al mínimo</small>
+            </div>
+            <span class="numero naranja">{{ stockBajo }}</span>
+          </div>
+
+          <div class="resumen-item">
+            <div>
+              <strong>Próximos a vencer</strong>
+              <small>Dentro de los siguientes 30 días</small>
+            </div>
+            <span class="numero rojo">{{ proximosVencer.length }}</span>
+          </div>
+
+          <div class="resumen-item">
+            <div>
+              <strong>Movimientos del periodo</strong>
+              <small>Según las fechas seleccionadas</small>
+            </div>
+            <span class="numero verde">
+              {{ movimientosFiltrados.length }}
+            </span>
+          </div>
+
+          <div class="aviso">
+            Este reporte usa los productos y movimientos sincronizados desde
+            Firebase.
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" *ngIf="tipoReporte === 'movimientos'">
+        <h2>Historial de movimientos</h2>
+        <p>
+          Operaciones registradas entre
+          {{ formatearFecha(fechaDesde) }} y
+          {{ formatearFecha(fechaHasta) }}.
+        </p>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Lote</th>
+                <th>Tipo</th>
+                <th>Cantidad</th>
+                <th>Fecha</th>
+                <th>Responsable</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let movimiento of movimientosFiltrados">
+                <td>{{ movimiento.producto }}</td>
+                <td>{{ movimiento.lote || '—' }}</td>
+                <td>
+                  <span
+                    class="estado"
+                    [class.entrada]="movimiento.tipo === 'Entrada'"
+                    [class.salida]="movimiento.tipo === 'Salida'"
+                    [class.merma]="movimiento.tipo === 'Merma'">
+                    {{ movimiento.tipo }}
+                  </span>
+                </td>
+                <td>{{ movimiento.cantidad }}</td>
+                <td>{{ formatearFecha(movimiento.fecha) }}</td>
+                <td>{{ movimiento.responsable || '—' }}</td>
+              </tr>
+
+              <tr
+                *ngIf="
+                  estado === 'listo' &&
+                  movimientosFiltrados.length === 0
+                ">
+                <td colspan="6" class="sin-datos">
+                  No hay movimientos en el periodo seleccionado.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="tipoReporte === 'vencimientos'">
+        <h2>Productos próximos a vencer</h2>
+        <p>
+          Productos con fecha de vencimiento dentro de los próximos 30 días.
+        </p>
+
+        <div class="tabla-contenedor">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Stock</th>
+                <th>Lote</th>
+                <th>Vencimiento</th>
+                <th>Días restantes</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let producto of proximosVencer">
+                <td>{{ producto.nombre }}</td>
+                <td>{{ producto.categoria }}</td>
+                <td>{{ producto.stock }}</td>
+                <td>{{ producto.lote || '—' }}</td>
+                <td>{{ formatearFecha(producto.vencimiento) }}</td>
+                <td>
+                  <span class="estado proximo">
+                    {{ diasRestantes(producto.vencimiento) }} días
+                  </span>
+                </td>
+              </tr>
+
+              <tr
+                *ngIf="
+                  estado === 'listo' &&
+                  proximosVencer.length === 0
+                ">
+                <td colspan="6" class="sin-datos">
+                  No hay productos próximos a vencer.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</ion-content>
