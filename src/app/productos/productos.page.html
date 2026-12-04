@@ -171,7 +171,9 @@
           <p>{{ productos.length }} productos en el catálogo</p>
         </div>
 
-        <input class="buscar"
+        <label for="buscar-producto" class="sr-only">Buscar producto</label>
+        <input id="buscar-producto"
+               class="buscar"
                type="text"
                placeholder="Buscar producto..."
                [(ngModel)]="busqueda">
